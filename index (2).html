@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Book a time</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+  :root{
+    --bg:#07070a;
+    --fg:#f2f2f5;
+    --muted:#85858f;
+    --line:rgba(255,255,255,.075);
+    --card:rgba(255,255,255,.028);
+    --accent:#b6a6ff;
+    /* Ultra-smooth Apple-style easing */
+    --ease:cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  html{scroll-behavior:smooth}
+
+  body{
+    min-height:100svh;
+    background:var(--bg);
+    color:var(--fg);
+    font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    display:flex;
+    justify-content:center;
+    padding:72px 20px 96px;
+    overflow-x:hidden;
+  }
+
+  /* ── Ambient background ───────────────────────────── */
+  .bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+
+  .orb{position:absolute;border-radius:50%;filter:blur(100px);opacity:.3}
+  .orb-1{
+    width:520px;height:520px;top:-180px;left:-140px;
+    background:radial-gradient(circle,#6d5bd0,transparent 70%);
+    animation:drift1 30s ease-in-out infinite;
+  }
+  .orb-2{
+    width:480px;height:480px;bottom:-180px;right:-120px;
+    background:radial-gradient(circle,#2e8f80,transparent 70%);
+    animation:drift2 34s ease-in-out infinite;
+  }
+
+  @keyframes drift1{
+    0%,100%{transform:translate3d(0,0,0) scale(1)}
+    50%{transform:translate3d(60px,50px,0) scale(1.12)}
+  }
+  @keyframes drift2{
+    0%,100%{transform:translate3d(0,0,0) scale(1)}
+    50%{transform:translate3d(-70px,-40px,0) scale(1.1)}
+  }
+
+  .grid-lines{
+    position:absolute;inset:0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
+    background-size:64px 64px;
+    mask-image:radial-gradient(ellipse 70% 55% at 50% 30%,#000 20%,transparent 80%);
+    -webkit-mask-image:radial-gradient(ellipse 70% 55% at 50% 30%,#000 20%,transparent 80%);
+  }
+
+  /* ── Layout ───────────────────────────────────────── */
+  main{width:100%;max-width:560px;position:relative;z-index:1}
+
+  header{text-align:center;margin-bottom:38px}
+
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--muted);font-weight:500;
+    padding:7px 14px;border:1px solid var(--line);border-radius:100px;
+    background:rgba(255,255,255,.02);
+    margin-bottom:22px;
+  }
+  .dot{
+    width:5px;height:5px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 10px var(--accent);
+    animation:pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+
+  h1{
+    font-size:clamp(34px,7vw,46px);
+    font-weight:500;
+    letter-spacing:-.042em;
+    line-height:1.04;
+  }
+  .grad{
+    background:linear-gradient(105deg,#efeaff 0%,#c4e6ff 45%,#c6fff0 100%);
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;color:transparent;
+  }
+
+  .sub{margin-top:16px;font-size:14px;color:var(--muted);letter-spacing:-.01em}
+
+  /* ── Card ─────────────────────────────────────────── */
+  .card{
+    position:relative;
+    margin-top:36px;
+    padding:26px;
+    border:1px solid var(--line);
+    border-radius:26px;
+    background:var(--card);
+    backdrop-filter:blur(24px);
+    -webkit-backdrop-filter:blur(24px);
+    overflow:hidden;
+    transition: border-color .8s var(--ease);
+  }
+
+  .card:hover { border-color: rgba(255,255,255,.12); }
+
+  .card::before{
+    content:"";
+    position:absolute;inset:0;
+    background:radial-gradient(400px circle at var(--mx,50%) var(--my,0%),
+      rgba(182,166,255,.08),transparent 72%);
+    opacity:0;transition:opacity 1s var(--ease);
+    pointer-events:none;
+  }
+  .card:hover::before{opacity:1}
+
+  /* ── Fields ───────────────────────────────────────── */
+  .group{position:relative;z-index:1}
+  .group + .group{margin-top:24px}
+
+  .label{
+    display:block;
+    font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--muted);font-weight:500;margin-bottom:11px;
+  }
+
+  .chips{display:grid;gap:8px}
+
+  .chip{
+    appearance:none;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    border:1px solid var(--line);
+    background:rgba(255,255,255,.018);
+    color:var(--muted);
+    font-family:inherit;font-size:13px;
+    border-radius:13px;
+    padding:12px 4px;
+    cursor:pointer;
+    will-change:transform;
+    transition:
+      color .6s var(--ease),
+      background .6s var(--ease),
+      border-color .6s var(--ease),
+      transform .6s var(--ease),
+      box-shadow .6s var(--ease);
+  }
+
+  .chip:hover{
+    color:var(--fg);
+    border-color:rgba(255,255,255,.18);
+    background:rgba(255,255,255,.05);
+    transform:translateY(-2px);
+  }
+
+  .chip.active{
+    color:#0a0a0d;
+    border-color:transparent;
+    background:linear-gradient(135deg,#efeaff,#c9ecff 50%,#d9fff0);
+    box-shadow:0 10px 30px -12px rgba(182,166,255,.8);
+    transform:translateY(-2px);
+    font-weight:600;
+  }
+
+  .chips.durations{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+  input,textarea{
+    width:100%;
+    background:rgba(255,255,255,.02);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:14px 15px;
+    color:var(--fg);
+    font-family:inherit;
+    font-size:14px;
+    line-height:1.5;
+    outline:none;
+    resize:none;
+    transition:
+      border-color .7s var(--ease),
+      background .7s var(--ease),
+      box-shadow .7s var(--ease);
+  }
+
+  input::placeholder,textarea::placeholder{color:#55555f}
+
+  input:focus,textarea:focus{
+    border-color:rgba(182,166,255,.55);
+    background:rgba(182,166,255,.045);
+    box-shadow:0 0 0 4px rgba(182,166,255,.08);
+  }
+
+  textarea{min-height:88px;padding-top:13px}
+
+  /* Soft error glow */
+  .invalid{
+    border-color:rgba(255,105,105,.65) !important;
+    background:rgba(255,90,90,.03) !important;
+    box-shadow:0 0 0 4px rgba(255,90,90,.08) !important;
+    animation:softPulse 2s infinite;
+  }
+
+  @keyframes softPulse {
+    0%, 100% { box-shadow: 0 0 0 4px rgba(255,90,90,.08); }
+    50% { box-shadow: 0 0 0 6px rgba(255,90,90,.04); }
+  }
+
+  /* ── CTA ──────────────────────────────────────────── */
+  .cta{
+    position:relative;z-index:1;
+    width:100%;
+    margin-top:28px;
+    padding:16px;
+    border:none;border-radius:15px;
+    background:linear-gradient(135deg,#efeaff,#c9ecff 50%,#d9fff0);
+    color:#08080b;
+    font-family:inherit;
+    font-size:14px;font-weight:600;letter-spacing:-.01em;
+    cursor:pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 52px;
+    transition:
+      transform .6s var(--ease),
+      box-shadow .6s var(--ease),
+      opacity .5s var(--ease);
+  }
+
+  .cta:hover:not(:disabled){
+    transform:translateY(-2px);
+    box-shadow:0 18px 44px -14px rgba(182,166,255,.75);
+  }
+  .cta:active:not(:disabled){transform:translateY(0) scale(.985)}
+
+  .cta:disabled{
+    opacity:.8;
+    cursor:not-allowed;
+  }
+
+  /* Smooth text fade & spinner */
+  .cta span {
+    transition: opacity 0.4s var(--ease), transform 0.4s var(--ease);
+  }
+  .spinner {
+    position: absolute;
+    width: 18px; height: 18px;
+    border: 2px solid rgba(0,0,0,.15);
+    border-top-color: #08080b;
+    border-radius: 50%;
+    opacity: 0;
+    animation: spin 0.8s linear infinite;
+    transition: opacity 0.4s var(--ease);
+  }
+  
+  .cta.loading span { opacity: 0; transform: translateY(5px); }
+  .cta.loading .spinner { opacity: 1; }
+  
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .foot{
+    position:relative;z-index:1;
+    margin-top:14px;text-align:center;
+    font-size:11.5px;color:#5b5b66;letter-spacing:.02em;
+  }
+
+  /* ── Success overlay ──────────────────────────────── */
+  .success{
+    position:fixed;inset:0;z-index:60;
+    display:grid;place-items:center;
+    padding:20px;
+    background:rgba(5,5,8,.6);
+    backdrop-filter:blur(24px);
+    -webkit-backdrop-filter:blur(24px);
+    opacity:0;pointer-events:none;
+    transition:opacity 0.8s var(--ease);
+  }
+  .success.show{opacity:1;pointer-events:auto}
+
+  .success-card{
+    width:100%;max-width:390px;
+    text-align:center;
+    padding:38px 26px 30px;
+    border:1px solid var(--line);
+    border-radius:26px;
+    background:rgba(17,17,21,.92);
+    transform:scale(.92) translateY(24px);
+    opacity:0;
+    transition:transform 1s var(--ease), opacity 1s var(--ease);
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,0.8);
+  }
+  .success.show .success-card{transform:none;opacity:1}
+
+  .check{width:58px;height:58px;margin-bottom:22px}
+  .check circle{
+    stroke:rgba(182,166,255,.35);stroke-width:1.5;
+    stroke-dasharray:152;stroke-dashoffset:152;
+  }
+  .check path{
+    stroke:var(--accent);stroke-width:2.5;
+    stroke-linecap:round;stroke-linejoin:round;
+    stroke-dasharray:40;stroke-dashoffset:40;
+  }
+  .success.show .check circle{animation:draw 1.2s var(--ease) forwards}
+  .success.show .check path{animation:draw .9s .6s var(--ease) forwards}
+
+  @keyframes draw{to{stroke-dashoffset:0}}
+
+  .success h2{
+    font-size:21px;font-weight:500;letter-spacing:-.03em;margin-bottom:8px;
+    opacity: 0; transform: translateY(10px);
+    transition: all 0.8s var(--ease) 0.2s;
+  }
+  .success p {
+    font-size:13.5px;color:var(--muted);line-height:1.6;
+    opacity: 0; transform: translateY(10px);
+    transition: all 0.8s var(--ease) 0.3s;
+  }
+  .success.show h2, .success.show p { opacity: 1; transform: none; }
+
+  .summary{
+    margin:24px 0 26px;
+    padding:16px;
+    border:1px solid var(--line);
+    border-radius:16px;
+    background:rgba(255,255,255,.02);
+    display:grid;gap:11px;
+    text-align:left;
+    opacity: 0; transform: translateY(10px);
+    transition: all 0.8s var(--ease) 0.4s;
+  }
+  .success.show .summary { opacity: 1; transform: none; }
+
+  .summary div{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+  .summary span:first-child{color:var(--muted)}
+  .summary span:last-child{font-weight:500;text-align:right}
+
+  .done{
+    width:100%;padding:14px;
+    border:1px solid var(--line);border-radius:14px;
+    background:rgba(255,255,255,.04);
+    color:var(--fg);
+    font-family:inherit;font-size:13.5px;font-weight:500;
+    cursor:pointer;
+    opacity: 0; transform: translateY(10px);
+    transition: all 0.8s var(--ease) 0.5s, background .4s var(--ease);
+  }
+  .success.show .done { opacity: 1; transform: none; }
+  .done:hover{background:rgba(255,255,255,.09);}
+
+  /* ── Reveal ───────────────────────────────────────── */
+  .reveal{opacity:0;animation:rise 1.4s var(--ease) forwards;animation-delay:var(--d,0s)}
+  @keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+
+  @media (max-width:520px){
+    body{padding:52px 16px 72px}
+    .card{padding:20px;border-radius:22px}
+    .row{grid-template-columns:1fr}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{
+      animation-duration:.001s !important;
+      animation-delay:0s !important;
+      transition-duration:.001s !important;
+    }
+    .reveal{opacity:1}
+  }
+</style>
+</head>
+<body>
+
+  <div class="bg">
+    <div class="grid-lines"></div>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+  </div>
+
+  <main>
+    <header>
+      <div class="eyebrow reveal"><span class="dot"></span>1:1 Session</div>
+      <h1 class="reveal">Book a time.<br><span class="grad">Let's talk.</span></h1>
+      <p class="sub reveal">Pick a slot — up to 60 minutes.</p>
+    </header>
+
+    <section class="card reveal" id="card">
+      <div class="group">
+        <span class="label">Duration</span>
+        <div class="chips durations" id="durations"></div>
+      </div>
+
+      <div class="group row">
+        <div>
+          <span class="label">Name</span>
+          <input type="text" id="name" placeholder="Your name" autocomplete="name" />
+        </div>
+        <div>
+          <span class="label">Email</span>
+          <input type="email" id="email" placeholder="you@email.com" autocomplete="email" />
+        </div>
+      </div>
+
+      <div class="group">
+        <span class="label">Emne</span>
+        <input type="text" id="subject" placeholder="What would you like to talk about?" />
+      </div>
+
+      <div class="group">
+        <span class="label">Message</span>
+        <textarea id="message" placeholder="A few words…"></textarea>
+      </div>
+
+      <button class="cta" id="cta">
+        <span>Confirm booking</span>
+        <div class="spinner"></div>
+      </button>
+      <p class="foot">No charge · Cancel anytime</p>
+    </section>
+  </main>
+
+  <!-- Success -->
+  <div class="success" id="success">
+    <div class="success-card">
+      <svg class="check" viewBox="0 0 52 52" fill="none">
+        <circle cx="26" cy="26" r="24"/>
+        <path d="M16 27l7 7 13-14"/>
+      </svg>
+      <h2>You're booked.</h2>
+      <p>Your spot is locked in. I'll see you then.</p>
+
+      <div class="summary">
+        <div><span>Duration</span><span id="sumDuration">—</span></div>
+        <div><span>Name</span><span id="sumName">—</span></div>
+      </div>
+
+      <button class="done" id="done">Done</button>
+    </div>
+  </div>
+
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+
+  // 🔥 YOUR FORMSPREE ENDPOINT LINK
+  const formspreeEndpoint = "https://formspree.io/f/xzernwoj";
+
+  const state = { duration: null };
+
+  const durWrap  = $('#durations');
+  const cta      = $('#cta');
+
+  const DURATIONS = [30, 45, 60];
+
+  /* ── Selection logic ────────────────────────────── */
+  function pick(el, wrap, key, value) {
+    wrap.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
+    el.classList.add('active');
+    state[key] = value;
+
+    // Smooth pop animation on click
+    el.animate(
+      [{ transform: 'scale(.95)' }, { transform: 'scale(1)' }],
+      { duration: 600, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+    );
+  }
+
+  /* ── Build duration chips ───────────────────────── */
+  DURATIONS.forEach((m, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chip';
+    btn.textContent = `${m} min`;
+    btn.addEventListener('click', () => pick(btn, durWrap, 'duration', `${m} min`));
+    durWrap.appendChild(btn);
+    if (i === DURATIONS.length - 1) btn.click(); // default: 60 min
+  });
+
+  /* ── Cursor spotlight on card ───────────────────── */
+  const card = $('#card');
+  card.addEventListener('mousemove', (e) => {
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+    card.style.setProperty('--my', `${e.clientY - r.top}px`);
+  });
+
+  /* ── Validation + submit ────────────────────────── */
+  function fail(el) {
+    el.classList.add('invalid');
+    setTimeout(() => el.classList.remove('invalid'), 2500);
+  }
+
+  const nameEl    = $('#name');
+  const emailEl   = $('#email');
+  const subjectEl = $('#subject');
+  const msgEl     = $('#message');
+
+  [nameEl, emailEl, subjectEl, msgEl].forEach((el) => {
+    el.addEventListener('input', () => el.classList.remove('invalid'));
+  });
+
+  cta.addEventListener('click', async () => {
+    let ok = true;
+
+    if (!nameEl.value.trim()) { fail(nameEl); ok = false; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailEl.value.trim())) { fail(emailEl); ok = false; }
+    if (!subjectEl.value.trim()) { fail(subjectEl); ok = false; }
+
+    if (!ok) return;
+
+    // Smooth loading state
+    cta.classList.add('loading');
+    cta.disabled = true;
+
+    try {
+      // Send data to Formspree
+      const response = await fetch(formspreeEndpoint, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          Name: nameEl.value.trim(),
+          Email: emailEl.value.trim(),
+          Emne: subjectEl.value.trim(),
+          Message: msgEl.value.trim(),
+          Duration: state.duration
+        })
+      });
+
+      if (!response.ok) throw new Error('Formspree submission failed');
+
+      // Update success modal summary
+      $('#sumDuration').textContent = state.duration;
+      $('#sumName').textContent     = nameEl.value.trim();
+
+      // Show success with smooth transitions
+      $('#success').classList.add('show');
+
+    } catch (error) {
+      alert("Oops! Something went wrong. Please try again.");
+      console.error(error);
+    } finally {
+      // Remove loading state smoothly
+      setTimeout(() => {
+        cta.classList.remove('loading');
+        cta.disabled = false;
+      }, 600); 
+    }
+  });
+
+  /* ── Reset ──────────────────────────────────────── */
+  $('#done').addEventListener('click', () => {
+    $('#success').classList.remove('show');
+
+    // Wait for modal to fade out before clearing fields so it looks clean
+    setTimeout(() => {
+      nameEl.value = emailEl.value = subjectEl.value = msgEl.value = '';
+      durWrap.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
+      durWrap.lastElementChild.click(); // reset to 60 min
+    }, 600);
+  });
+
+  /* ── Staggered reveal ───────────────────────────── */
+  document.querySelectorAll('.reveal').forEach((el, i) => {
+    el.style.setProperty('--d', `${0.1 + i * 0.08}s`);
+  });
+
+  document.querySelectorAll('#durations .chip').forEach((el, i) => {
+    el.classList.add('reveal');
+    el.style.setProperty('--d', `${0.4 + i * 0.03}s`);
+  });
+})();
+</script>
+</body>
+</html>
